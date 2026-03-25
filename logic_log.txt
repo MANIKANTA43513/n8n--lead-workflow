@@ -1,0 +1,3 @@
+I handled GitHub API rate limits by using a Personal Access Token, which increases the limit from 60 requests/hour to 5000 requests/hour.
+
+Additionally, I configured the workflow to run every 5 minutes using a polling trigger to reduce the number of API calls. This ensures the system stays within safe limits while continuously monitoring new stargazers.

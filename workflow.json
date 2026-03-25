@@ -1,0 +1,93 @@
+{
+  "name": "Lead Sniper Assignment",
+  "nodes": [
+    {
+      "parameters": {
+        "schedule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "value": 5
+            }
+          ]
+        }
+      },
+      "name": "Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/n8n-io/n8n/stargazers"
+      },
+      "name": "Get Stargazers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.map(item => ({ json: { username: item.json.login } }));"
+      },
+      "name": "Extract Username",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/users/{{$json[\"username\"]}}"
+      },
+      "name": "Get User Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [800, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json[\"followers\"]}}",
+              "operation": "larger",
+              "value2": 100
+            },
+            {
+              "value1": "={{$json[\"public_repos\"]}}",
+              "operation": "larger",
+              "value2": 50
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "name": "Filter High Value",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.map(item => { const bio = item.json.bio || \"\"; const company = item.json.company || \"\"; return { json: { name: item.json.name, bio, pitch: `A great opportunity to connect with this developer from ${company || \"their organization\"} who is active in ${bio}.` } }; });"
+      },
+      "name": "AI Pitch",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "url": "YOUR_WEBHOOK_URL",
+        "method": "POST",
+        "jsonParameters": true,
+        "bodyParametersJson": "={\"content\": \"High Value Lead\\nName: {{$json[\"name\"]}}\\nBio: {{$json[\"bio\"]}}\\nPitch: {{$json[\"pitch\"]}}\"}"
+      },
+      "name": "Send Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1400, 300]
+    }
+  ],
+  "connections": {}
+}
